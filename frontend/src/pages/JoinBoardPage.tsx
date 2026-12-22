@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { boardsApi } from '../services/boardsApi';
 import { participantStorage } from '../services/participantStorage';
 import { ApiError } from '../services/apiClient';
+import { SceneCamp } from '../components/SceneCamp';
 
 export function JoinBoardPage() {
   const { boardId } = useParams<{ boardId: string }>();
@@ -40,7 +41,8 @@ export function JoinBoardPage() {
   }
 
   return (
-    <div className="page page-narrow">
+    <SceneCamp>
+    <div className="page">
       <h1>Rejoindre le board de rétrospective</h1>
       <form className="card form" onSubmit={handleSubmit}>
         <label>
@@ -53,5 +55,6 @@ export function JoinBoardPage() {
         </button>
       </form>
     </div>
+    </SceneCamp>
   );
 }

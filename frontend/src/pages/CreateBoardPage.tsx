@@ -6,6 +6,7 @@ import { ApiError } from '../services/apiClient';
 import { ThemeEditor, buildColonnesPersonnalisees } from '../components/ThemeEditor';
 import { EtapeSequenceEditor, buildEtapeRequests, creerEtapeBuilder, type EtapeBuilder } from '../components/EtapeSequenceEditor';
 import type { ColonneSummaire, EquipeAzureDevOps, EtapeRequest, IterationAzureDevOps, MiniJeuRef, ThemeSelection, ThemeSummary } from '../types';
+import { SceneCamp } from '../components/SceneCamp';
 
 export function CreateBoardPage() {
   const navigate = useNavigate();
@@ -158,101 +159,103 @@ export function CreateBoardPage() {
   }
 
   return (
-    <div className="page page-form">
-      <h1>Créer un board de rétrospective</h1>
-      <form className="card form" onSubmit={handleSubmit}>
-        {equipesConfigurees.length > 0 && (
-          <fieldset>
-            <legend>Area Path</legend>
+    <SceneCamp>
+      <div className="page">
+        <h1>Créer un board de rétrospective</h1>
+        <form className="card form" onSubmit={handleSubmit}>
+          {equipesConfigurees.length > 0 && (
+            <fieldset>
+              <legend>Area Path</legend>
+              <label>
+                <input type="radio" checked={areaPathMode === 'equipe'} onChange={selectionnerModeEquipe} />
+                Équipe déjà configurée avec Azure DevOps
+              </label>
+              <label>
+                <input type="radio" checked={areaPathMode === 'libre'} onChange={selectionnerModeLibre} />
+                Autre équipe (texte libre)
+              </label>
+            </fieldset>
+          )}
+
+          {areaPathMode === 'equipe' ? (
             <label>
-              <input type="radio" checked={areaPathMode === 'equipe'} onChange={selectionnerModeEquipe} />
-              Équipe déjà configurée avec Azure DevOps
+              Area Path
+              <select value={areaPath} onChange={(e) => setAreaPath(e.target.value)}>
+                {equipesConfigurees.map((equipe) => (
+                  <option key={equipe.areaPath} value={equipe.areaPath}>
+                    {equipe.areaPath}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              Area Path
+              <input value={areaPath} onChange={(e) => setAreaPath(e.target.value)} placeholder="ex : Krypton" required />
+            </label>
+          )}
+
+          {areaPath && (
+            <Link className="text-link" to={`/equipe/${areaPath}/boards`}>
+              Voir l'historique des boards de cette équipe
+            </Link>
+          )}
+
+          {areaPathMode === 'equipe' && !iterationsIndisponibles && iterations.length > 0 ? (
+            <label>
+              Iteration / Sprint
+              <select value={iteration} onChange={(e) => setIteration(e.target.value)}>
+                {iterations.map((it) => (
+                  <option key={it.cheminIteration} value={it.cheminIteration}>
+                    {it.cheminIteration}
+                    {it.enCours ? ' (en cours)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              Iteration / Sprint
+              <input
+                value={iteration}
+                onChange={(e) => setIteration(e.target.value)}
+                placeholder="ex : Sprint-138"
+                required
+              />
+              {iterationsIndisponibles && (
+                <p role="alert">
+                  Impossible de récupérer les Iterations depuis Azure DevOps pour le moment — saisissez-la manuellement.
+                </p>
+              )}
+            </label>
+          )}
+          <fieldset>
+            <legend>Composition du board</legend>
+            <label>
+              <input type="radio" checked={!sequenceMode} onChange={activerEtapeUniqueMode} />
+              Étape unique (comportement actuel)
             </label>
             <label>
-              <input type="radio" checked={areaPathMode === 'libre'} onChange={selectionnerModeLibre} />
-              Autre équipe (texte libre)
+              <input type="radio" checked={sequenceMode} onChange={activerSequenceMode} />
+              Séquence de plusieurs étapes
             </label>
           </fieldset>
-        )}
 
-        {areaPathMode === 'equipe' ? (
+          {sequenceMode ? (
+            <EtapeSequenceEditor etapes={etapeBuilders} themes={themes} miniJeux={miniJeux} onChange={setEtapeBuilders} />
+          ) : (
+            <ThemeEditor themes={themes} value={themeSelection} onChange={setThemeSelection} />
+          )}
           <label>
-            Area Path
-            <select value={areaPath} onChange={(e) => setAreaPath(e.target.value)}>
-              {equipesConfigurees.map((equipe) => (
-                <option key={equipe.areaPath} value={equipe.areaPath}>
-                  {equipe.areaPath}
-                </option>
-              ))}
-            </select>
+            Votre nom
+            <input value={nomAffiche} onChange={(e) => setNomAffiche(e.target.value)} required />
           </label>
-        ) : (
-          <label>
-            Area Path
-            <input value={areaPath} onChange={(e) => setAreaPath(e.target.value)} placeholder="ex : Krypton" required />
-          </label>
-        )}
-
-        {areaPath && (
-          <Link className="text-link" to={`/equipe/${areaPath}/boards`}>
-            Voir l'historique des boards de cette équipe
-          </Link>
-        )}
-
-        {areaPathMode === 'equipe' && !iterationsIndisponibles && iterations.length > 0 ? (
-          <label>
-            Iteration / Sprint
-            <select value={iteration} onChange={(e) => setIteration(e.target.value)}>
-              {iterations.map((it) => (
-                <option key={it.cheminIteration} value={it.cheminIteration}>
-                  {it.cheminIteration}
-                  {it.enCours ? ' (en cours)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label>
-            Iteration / Sprint
-            <input
-              value={iteration}
-              onChange={(e) => setIteration(e.target.value)}
-              placeholder="ex : Sprint-138"
-              required
-            />
-            {iterationsIndisponibles && (
-              <p role="alert">
-                Impossible de récupérer les Iterations depuis Azure DevOps pour le moment — saisissez-la manuellement.
-              </p>
-            )}
-          </label>
-        )}
-        <fieldset>
-          <legend>Composition du board</legend>
-          <label>
-            <input type="radio" checked={!sequenceMode} onChange={activerEtapeUniqueMode} />
-            Étape unique (comportement actuel)
-          </label>
-          <label>
-            <input type="radio" checked={sequenceMode} onChange={activerSequenceMode} />
-            Séquence de plusieurs étapes
-          </label>
-        </fieldset>
-
-        {sequenceMode ? (
-          <EtapeSequenceEditor etapes={etapeBuilders} themes={themes} miniJeux={miniJeux} onChange={setEtapeBuilders} />
-        ) : (
-          <ThemeEditor themes={themes} value={themeSelection} onChange={setThemeSelection} />
-        )}
-        <label>
-          Votre nom
-          <input value={nomAffiche} onChange={(e) => setNomAffiche(e.target.value)} required />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting}>
-          {submitting ? 'Création…' : 'Créer le board'}
-        </button>
-      </form>
-    </div>
+          {error && <p role="alert">{error}</p>}
+          <button type="submit" disabled={submitting}>
+            {submitting ? 'Création…' : 'Créer le board'}
+          </button>
+        </form>
+      </div>
+    </SceneCamp>
   );
 }
